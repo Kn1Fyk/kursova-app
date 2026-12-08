@@ -1,0 +1,17 @@
+[
+    {
+        "title": "Список задач",
+        "url": "/samples/apps/zadachi.zip",
+        "description": "ZIP-архів із vikno.json: ES-модулі, fetch JSON, localStorage, експорт у файл через Vikno SDK (дозвіл files)"
+    },
+    {
+        "title": "Кредитний калькулятор",
+        "url": "/samples/apps/kredyt.html",
+        "description": "Одна HTML-сторінка без маніфесту: назва з <title>, localStorage, alert()"
+    },
+    {
+        "title": "Секундомір",
+        "url": "/samples/apps/sekundomir.zip",
+        "description": "ZIP-архів без vikno.json, значок favicon.png, навантаження ЦП для Диспетчера завдань, cookie"
+    }
+]

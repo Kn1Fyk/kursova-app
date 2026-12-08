@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кредитний калькулятор</title>
+<style>
+    body { margin: 0; padding: 18px; font: 14px/1.4 Arial, sans-serif; background: #eef6f0; color: #14321f; }
+    h1 { margin: 0 0 12px; font-size: 20px; }
+    form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: end; }
+    label { display: grid; gap: 4px; font-size: 12px; color: #3d6b4f; }
+    input { padding: 7px 9px; border: 1px solid #9cc5aa; border-radius: 6px; font: inherit; }
+    .result { margin: 14px 0; padding: 12px 14px; border-radius: 8px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+    .result b { font-size: 22px; color: #1f7a3e; }
+    table { width: 100%; border-collapse: collapse; background: #fff; font-variant-numeric: tabular-nums; }
+    th, td { padding: 5px 8px; border-bottom: 1px solid #e2efe6; text-align: right; }
+    th { position: sticky; top: 0; background: #d8eee0; }
+    .scroll { max-height: 230px; overflow: auto; border-radius: 8px; }
+    button { margin-top: 10px; padding: 7px 14px; border: 0; border-radius: 6px; background: #1f7a3e; color: #fff; font: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>Кредитний калькулятор</h1>
+<form id="form">
+    <label>Сума, грн <input id="sum" type="number" min="1000" step="1000" value="50000"></label>
+    <label>Ставка, % річних <input id="rate" type="number" min="0" step="0.1" value="18"></label>
+    <label>Строк, місяців <input id="months" type="number" min="1" max="360" value="12"></label>
+</form>
+<div class="result">Щомісячний платіж: <b id="payment">—</b><br><span id="total"></span></div>
+<div class="scroll"><table><thead><tr><th>Місяць</th><th>Платіж</th><th>Відсотки</th><th>Тіло</th><th>Залишок</th></tr></thead><tbody id="rows"></tbody></table></div>
+<button id="about" type="button">Про програму</button>
+<script>
+    // Одна HTML-сторінка без vikno.json: назву програми інсталятор бере з <title>
+    var fields = ['sum', 'rate', 'months'];
+    var money = function (v) { return v.toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+    var saved = JSON.parse(localStorage.getItem('credit.inputs') || '{}');
+    fields.forEach(function (id) { if (saved[id]) document.getElementById(id).value = saved[id]; });
+
+    function calc() {
+        var sum = +document.getElementById('sum').value;
+        var rate = +document.getElementById('rate').value / 1200;
+        var n = Math.max(1, Math.round(+document.getElementById('months').value));
+        var payment = rate ? sum * rate / (1 - Math.pow(1 + rate, -n)) : sum / n;
+        var rows = '';
+        var rest = sum;
+        for (var i = 1; i <= n; i++) {
+            var interest = rest * rate;
+            var body = payment - interest;
+            rest = Math.max(0, rest - body);
+            rows += '<tr><td>' + i + '</td><td>' + money(payment) + '</td><td>' + money(interest) + '</td><td>' + money(body) + '</td><td>' + money(rest) + '</td></tr>';
+        }
+        document.getElementById('payment').textContent = money(payment) + ' грн';
+        document.getElementById('total').textContent = 'Усього до сплати: ' + money(payment * n) + ' грн, переплата ' + money(payment * n - sum) + ' грн';
+        document.getElementById('rows').innerHTML = rows;
+        var values = {};
+        fields.forEach(function (id) { values[id] = document.getElementById(id).value; });
+        localStorage.setItem('credit.inputs', JSON.stringify(values));
+    }
+
+    document.getElementById('form').addEventListener('input', calc);
+    document.getElementById('about').addEventListener('click', function () {
+        alert('Кредитний калькулятор 1.0\nАнуїтетний платіж: P = S·i / (1 − (1 + i)^−n)\nОстанні введені значення зберігаються в localStorage.');
+    });
+    calc();
+</script>
+</body>
+</html>
