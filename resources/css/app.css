@@ -1,0 +1,74 @@
+/* Vikno Academy — стилі публічного сайту й адміністративної панелі (Tailwind CSS).
+   Vikno OS має власний файл стилів resources/css/os.css і підключається лише на /desktop. */
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono: 'Cascadia Mono', 'Lucida Console', Consolas, ui-monospace, monospace;
+    --color-vikno-navy: #000080;
+    --color-vikno-blue: #1084d0;
+    --color-vikno-teal: #008080;
+}
+
+@layer components {
+    .btn {
+        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition
+            focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    }
+    .btn-primary {
+        @apply bg-vikno-navy text-white shadow-sm hover:bg-[#14149e] focus-visible:outline-vikno-navy;
+    }
+    .btn-secondary {
+        @apply border border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus-visible:outline-slate-400;
+    }
+    .btn-danger {
+        @apply bg-rose-600 text-white shadow-sm hover:bg-rose-700 focus-visible:outline-rose-600;
+    }
+    .btn-ghost {
+        @apply text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-slate-400;
+    }
+    .btn-sm {
+        @apply px-3 py-1.5 text-xs;
+    }
+    .label {
+        @apply mb-1 block text-sm font-medium text-slate-700;
+    }
+    .input {
+        @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none
+            placeholder:text-slate-400 focus:border-vikno-blue focus:ring-2 focus:ring-vikno-blue/25;
+    }
+    .input-error {
+        @apply border-rose-400 focus:border-rose-500 focus:ring-rose-200;
+    }
+    .field-error {
+        @apply mt-1 text-sm text-rose-600;
+    }
+    .link {
+        @apply font-medium text-vikno-blue underline-offset-2 hover:underline;
+    }
+    .table-wrap {
+        @apply overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm;
+    }
+    .table {
+        @apply min-w-full divide-y divide-slate-200 text-sm;
+    }
+    .table th {
+        @apply bg-slate-50 px-4 py-3 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase;
+    }
+    .table td {
+        @apply px-4 py-3 align-middle text-slate-700;
+    }
+    .table tbody tr {
+        @apply hover:bg-slate-50/70;
+    }
+    /* «Робочий стіл» Vikno: бірюзове тло з піксельною сіткою */
+    .desk-bg {
+        background-color: var(--color-vikno-teal);
+        background-image: radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1px);
+        background-size: 22px 22px;
+    }
+}
