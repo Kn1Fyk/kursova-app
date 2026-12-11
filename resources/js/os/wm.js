@@ -5,7 +5,7 @@
 import { kernel } from './kernel.js';
 import { icon } from './icons.js';
 import { h, contextMenu, closeMenu, onDoubleClick, doubleClickMs } from './ui.js';
-import { EDGES, edgeCursor, moveRect, resizeRect } from './lib/geometry.js';
+import { EDGES, cascadePosition, edgeCursor, moveRect, resizeRect } from './lib/geometry.js';
 import { createClickTracker } from './lib/input.js';
 import { play } from './sound.js';
 
@@ -83,10 +83,11 @@ export class WindowManager {
             el.style.left = Math.max(8, (L.width - r.width) / 2) + 'px';
             el.style.top = Math.max(8, (L.height - r.height) / 3) + 'px';
         } else {
-            const step = (this.cascade++ % 8) * 28;
-            el.style.left = Math.max(4, Math.min(48 + step + (o.offsetX ?? 0), L.width - width - 4)) + 'px';
-            el.style.top = Math.max(4, Math.min(24 + step, L.height - 120)) + 'px';
             this.layer.append(el);
+            // Висоту беремо після вставлення: у вікон з height: 'auto' вона відома лише тепер
+            const pos = cascadePosition(this.cascade++, width, el.offsetHeight, L, o.offsetX ?? 0);
+            el.style.left = pos.left + 'px';
+            el.style.top = pos.top + 'px';
             w.task = this.createTask(w);
             if (this.mobile) this.toggleMax(w, true, { quiet: true });
         }

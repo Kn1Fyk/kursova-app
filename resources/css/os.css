@@ -138,7 +138,8 @@ select.input { padding: 3px; }
 .grid-table tr.selected td { background: var(--select); color: var(--select-text); }
 .grid-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .grid-table .empty { text-align: center; color: var(--muted); padding: 16px; }
-.cell-name { display: inline-flex; align-items: center; gap: 6px; }
+/* vertical-align: top — інакше рядковий блок вирівнюється за низом іконки і текст стоїть вище, ніж у сусідніх клітинках */
+.cell-name { display: inline-flex; align-items: center; gap: 6px; vertical-align: top; }
 .list-row { display: flex; align-items: center; gap: 6px; padding: 2px 6px; }
 .list-row.selected { background: var(--select); color: var(--select-text); }
 .tabs { display: flex; gap: 0; padding-left: 4px; flex: none; }
@@ -223,12 +224,17 @@ select.input { padding: 3px; }
 .settings-nav button { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border: 0; background: none; text-align: left; }
 .settings-nav button.active { background: var(--select); color: var(--select-text); }
 .settings-pane { overflow: hidden auto; padding: 4px 8px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+/* Повідомлення про збереження завжди видно внизу сторінки налаштувань, навіть коли вміст прокручується */
+.settings-pane > [data-save-note] { position: sticky; bottom: 0; z-index: 1; box-shadow: var(--sunken), 0 4px 0 var(--face); }
+html[data-theme^='minimal'] .settings-pane > [data-save-note] { box-shadow: 0 4px 0 var(--face); }
 .table-scroll { overflow-x: auto; }
 .perm-table td:first-child { white-space: normal; min-width: 180px; }
 .settings-pane h2 { margin: 0; font-size: 1.35em; }
 .settings-pane h3 { margin: 6px 0 0; font-size: 1.05em; }
 fieldset { border: 0; box-shadow: inset -1px -1px var(--hi), inset 1px 1px var(--lo), inset -2px -2px var(--lo), inset 2px 2px var(--hi); padding: 10px; margin: 0; display: grid; gap: 8px; }
-legend { padding: 0 4px; }
+/* Рамка групи намальована тінню, а не border, тож браузер не робить у ній розриву під підписом —
+   фон підпису закриває лінію, як у групах Windows 95 */
+legend { padding: 0 4px; background: var(--face); }
 .theme-cards { display: flex; gap: 10px; flex-wrap: wrap; }
 .theme-card { display: grid; gap: 6px; justify-items: center; padding: 6px; border: 2px solid transparent; background: none; }
 .theme-card.active { border-color: var(--accent); }
@@ -350,7 +356,7 @@ html[data-theme^='minimal'] .role-badge { border-radius: 999px; padding: 1px 8px
 html[data-theme^='minimal'] .modal-overlay { background: rgba(0, 0, 0, .25); backdrop-filter: blur(2px); }
 html[data-theme^='minimal'] .note.warn { background: #fef3c7; border-color: #fcd34d; }
 html[data-theme^='minimal'] fieldset { padding: 12px; }
-html[data-theme^='minimal'] legend { font-weight: 600; }
+html[data-theme^='minimal'] legend { font-weight: 600; background: none; }
 /* Док */
 html[data-theme^='minimal'] .os-root { grid-template-rows: 1fr; }
 html[data-theme^='minimal'] .win-layer { bottom: 72px; }
@@ -466,8 +472,9 @@ html[data-theme='minimal-dark'] {
 .grid-table tr.st-stopped td { color: var(--muted); font-style: italic; }
 
 /* Лабораторія ОС: спільне */
-.lab { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
-.lab-scroll { flex: 1; min-height: 0; overflow: auto; display: grid; gap: 8px; align-content: start; padding-right: 2px; }
+.lab { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow: hidden; padding: 4px 6px 6px; }
+/* grid-auto-rows: max-content — на невисокому екрані таблиці не стискаються до одного рядка, а прокручується вся область */
+.lab-scroll { flex: 1; min-height: 0; overflow: auto; display: grid; grid-auto-rows: max-content; gap: 8px; align-content: start; padding-right: 2px; }
 .lab-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 10px; align-items: start; }
 .lab h3 { margin: 4px 0 2px; font-size: 1.02em; }
 .lab .list-wrap { flex: none; max-height: 260px; }

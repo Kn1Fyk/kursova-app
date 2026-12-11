@@ -43,6 +43,19 @@ export function moveRect(rect, dx, dy, bounds) {
     return { ...rect, left, top };
 }
 
+/**
+ * Позиція нового вікна «каскадом» (крок 28 пкс, 8 позицій). Вікно не виходить за правий і нижній край
+ * робочого столу: інакше на невисокому екрані (ноутбук із масштабом 125 %) його низ ховався під панеллю задач.
+ * @param {{width:number, height:number}} bounds розмір робочого столу
+ */
+export function cascadePosition(index, width, height, bounds, offsetX = 0) {
+    const step = (index % 8) * 28;
+    return {
+        left: Math.max(4, Math.min(48 + step + offsetX, bounds.width - width - 4)),
+        top: Math.max(4, Math.min(24 + step, bounds.height - height - 4)),
+    };
+}
+
 /** Курсор для краю: n/s — ns-resize, e/w — ew-resize, кути — діагональні. */
 export function edgeCursor(edge) {
     if (edge === 'n' || edge === 's') return 'ns-resize';

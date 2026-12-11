@@ -2,7 +2,7 @@
 // подвійне клацання з налаштовуваною швидкістю, колірні схеми й візерунки, дата і час.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resizeRect, moveRect, edgeCursor, MIN_SIZE } from '../../resources/js/os/lib/geometry.js';
+import { resizeRect, moveRect, edgeCursor, cascadePosition, MIN_SIZE } from '../../resources/js/os/lib/geometry.js';
 import { isDoubleClick, createClickTracker } from '../../resources/js/os/lib/input.js';
 import { SCHEMES, schemeVars, mix, PATTERNS, patternSvg, patternUrl, patternInk, quantize, COLOR_TABLES } from '../../resources/js/os/lib/appearance.js';
 import { zonedParts, formatClock, monthGrid, handAngles, utcOffset } from '../../resources/js/os/lib/clock.js';
@@ -46,6 +46,17 @@ test('переміщення лишає заголовок досяжним', ()
     assert.equal(edgeCursor('w'), 'ew-resize');
     assert.equal(edgeCursor('ne'), 'nesw-resize');
     assert.equal(edgeCursor('se'), 'nwse-resize');
+});
+
+test('нове вікно каскадом не заходить під панель задач', () => {
+    assert.deepEqual(cascadePosition(0, 400, 300, bounds), { left: 48, top: 24 });
+    assert.deepEqual(cascadePosition(2, 400, 300, bounds), { left: 104, top: 80 });
+    assert.deepEqual(cascadePosition(8, 400, 300, bounds), cascadePosition(0, 400, 300, bounds), 'після 8 вікон каскад починається знову');
+    // Робочий стіл ноутбука з масштабом 125 %: 560 пкс вікна на 7-му кроці каскаду виходили б за нижній край
+    const laptop = { width: 1536, height: 660 };
+    const placed = cascadePosition(7, 820, 560, laptop);
+    assert.equal(placed.top + 560, laptop.height - 4, 'нижній край вікна в межах робочого столу');
+    assert.equal(cascadePosition(7, 980, 300, { width: 1000, height: 700 }).left, 16, 'правий край теж у межах');
 });
 
 test('подвійне клацання: інтервал із налаштувань і зсув вказівника', () => {
