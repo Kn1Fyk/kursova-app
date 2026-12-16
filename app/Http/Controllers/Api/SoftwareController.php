@@ -82,8 +82,8 @@ class SoftwareController extends Controller
     }
 
     /**
-     * Запуск: права перевіряються зараз (r на маніфест і стартову сторінку, r і x на папку програми),
-     * а файли програми далі читаються за дескриптором — як після системного виклику open().
+     * Запуск: права перевіряються зараз (папка програми — у C:\Програми або ~\Програми; r на маніфест і стартову
+     * сторінку, r і x на папку програми), а файли програми далі читаються за дескриптором — як після open().
      */
     public function launch(Request $request, int $node): JsonResponse
     {
@@ -94,6 +94,7 @@ class SoftwareController extends Controller
 
         $folder = WebApps::resolve((int) $manifest->parent_id, '');
         abort_if($folder === null, 404, 'Папку програми не знайдено.');
+        abort_unless(WebApps::isAppFolder($folder, $fs), 403, 'Запускати можна лише програми, встановлені в C:\\Програми або у вашій папці Програми.');
         abort_unless($fs->allows($folder, 'r') && $fs->allows($folder, 'x'), 403, 'Доступ заборонено: немає прав r-x на папку програми.');
         $entry = WebApps::resolve($folder->id, $data['entry']);
         abort_if($entry === null || $entry->isDir(), 404, 'Стартову сторінку «'.$data['entry'].'» не знайдено. Перевстановіть програму.');

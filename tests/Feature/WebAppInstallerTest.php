@@ -181,6 +181,43 @@ class WebAppInstallerTest extends TestCase
         $this->getJson('/api/fs')->assertJsonCount(0, 'apps');
     }
 
+    public function test_manifest_outside_programs_folder_is_not_launched(): void
+    {
+        $author = User::factory()->create();
+        $shared = $this->actingAs($author)->getJson('/api/fs')->json('shared');
+        $secret = $this->postJson('/api/fs', ['parent' => $shared, 'name' => 'секрет.txt', 'type' => 'file', 'content' => 'таємниця'])->json('result.id');
+        $this->postJson("/api/fs/{$secret}/chmod", ['mode' => '600'])->assertOk();
+
+        // Саморобний маніфест у C:\Спільні дав би дескриптор на всю папку разом із чужим закритим файлом
+        $this->actingAs(User::factory()->create());
+        $this->postJson('/api/fs', ['parent' => $shared, 'name' => 'x.html', 'type' => 'file', 'content' => '<p>x</p>'])->assertCreated();
+        $manifest = $this->postJson('/api/fs', ['parent' => $shared, 'name' => 'x.app', 'type' => 'file',
+            'content' => json_encode(['type' => 'web', 'package' => 'x', 'entry' => 'x.html'])])->json('result.id');
+
+        $this->postJson("/api/software/apps/{$manifest}/launch")->assertForbidden()
+            ->assertJsonPath('message', 'Запускати можна лише програми, встановлені в C:\\Програми або у вашій папці Програми.');
+    }
+
+    public function test_ticket_does_not_serve_foreign_file_moved_into_app_folder(): void
+    {
+        $author = User::factory()->create();
+        $shared = $this->actingAs($author)->getJson('/api/fs')->json('shared');
+        $open = $this->postJson('/api/fs', ['parent' => $shared, 'name' => 'Відкрита', 'type' => 'dir'])->json('result.id');
+        $this->postJson("/api/fs/{$open}/chmod", ['mode' => '777'])->assertOk();
+        $secret = $this->postJson('/api/fs', ['parent' => $open, 'name' => 'секрет.txt', 'type' => 'file', 'content' => 'таємниця'])->json('result.id');
+        $this->postJson("/api/fs/{$secret}/chmod", ['mode' => '600'])->assertOk();
+
+        // Папка без sticky-біта дозволяє перемістити чужий файл, але не прочитати його
+        $result = $this->actingAs(User::factory()->create())->install($this->package(), 'user')->json('result');
+        $this->patchJson("/api/fs/{$secret}", ['parent' => $result['folder']])->assertOk();
+        $this->getJson("/api/fs/{$secret}")->assertForbidden();
+        $launch = $this->postJson("/api/software/apps/{$result['manifest']}/launch")->assertOk()->json();
+
+        $this->app['auth']->forgetGuards();
+        $this->get($launch['base'].rawurlencode('секрет.txt'))->assertNotFound();
+        $this->get($launch['url'])->assertOk();
+    }
+
     // ------------------------------------------------------------------ допоміжне
 
     /** @return array<string, string> шлях → вміст (двійкові файли — base64 з префіксом b64:) */

@@ -97,7 +97,28 @@ final class WebApps
             && preg_match('#^data:image/(png|jpeg|gif|webp|svg\+xml|x-icon|vnd\.microsoft\.icon);base64,[A-Za-z0-9+/]+=*$#', $icon) ? $icon : null;
     }
 
-    /** Файл або папка за відносним шляхом усередині папки програми (регістр літер не важливий, як у Windows). */
+    /**
+     * Папка встановленої програми лежить безпосередньо в C:\Програми або у власній ~\Програми сеансу — там, де
+     * її шукає реєстр. Маніфест з іншої папки (наприклад, з C:\Спільні) не запускається: дескриптор відкрив би
+     * всю ту папку разом із чужими файлами, зокрема закритими правами rwx.
+     */
+    public static function isAppFolder(FsNode $folder, FileSystem $fs): bool
+    {
+        $base = $folder->parent_id === null ? null
+            : FsNode::query()->whereKey($folder->parent_id)->whereNull('trashed_at')->first(['id', 'parent_id', 'type', 'name']);
+        if ($base === null || ! $base->isDir() || $base->name !== FileSystem::PROGRAMS || $base->parent_id === null) {
+            return false;
+        }
+
+        return $base->parent_id === $fs->home()->id
+            || FsNode::query()->whereKey($base->parent_id)->whereNull('parent_id')->exists();
+    }
+
+    /**
+     * Файл або папка за відносним шляхом усередині папки програми (регістр літер не важливий, як у Windows).
+     * Дескриптор відкриває лише файли самої програми — ті, що належать власнику її папки. Права rwx тут перевірити
+     * нема для кого (запит до /vapp/ іде без сеансу), тож чужий файл, перенесений у папку програми, не віддається.
+     */
     public static function resolve(int $folderId, string $path): ?FsNode
     {
         $columns = ['id', 'parent_id', 'type', 'name', 'mode', 'owner_id', 'guest_key', 'system', 'home'];
@@ -109,7 +130,8 @@ final class WebApps
             // Точний збіг — один запит за індексом (parent_id, name); перелік папки (у збірці Vite це сотні
             // файлів assets/) читаємо лише тоді, коли регістр літер у посиланні інший. Ім’я звіряємо ще й у PHP:
             // порівняння в MySQL (utf8mb4_unicode_ci) не розрізняє регістр і діакритику
-            $children = FsNode::query()->where('parent_id', $node->id)->whereNull('trashed_at');
+            $children = FsNode::query()->where('parent_id', $node->id)->whereNull('trashed_at')
+                ->where('owner_id', $node->owner_id)->where('guest_key', $node->guest_key);
             $node = (clone $children)->where('name', $segment)->get($columns)->first(fn (FsNode $n) => $n->name === $segment)
                 ?? $children->get($columns)->first(fn (FsNode $n) => mb_strtolower($n->name) === mb_strtolower($segment));
         }
