@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\ItemStatus;
+use App\Http\Requests\UpdateItemRequest;
 use App\Models\Application;
 use App\Models\Category;
 use App\Models\Item;
@@ -191,6 +192,17 @@ class ItemManagementTest extends TestCase
         Application::factory()->for($item)->create();
         $this->patch(route('admin.items.status', $item), ['status' => 'draft'])->assertSessionHas('error');
         $this->assertSame(ItemStatus::Archived, $item->fresh()->status);
+    }
+
+    public function test_item_does_not_return_to_draft_when_application_arrives_after_form_validation(): void
+    {
+        $item = Item::factory()->create();
+        // Заявка надходить паралельним запитом: уже після перевірки форми, але до збереження практикуму
+        $this->app->afterResolving(UpdateItemRequest::class, fn () => Application::factory()->for($item)->create());
+
+        $this->actingAs($this->admin)->put(route('admin.items.update', $item), $this->formData($item, ['status' => 'draft']))
+            ->assertSessionHasErrors(['status' => 'На практикум уже подавали заявки: його можна лише опублікувати або перевести в архів.']);
+        $this->assertSame(ItemStatus::Published, $item->fresh()->status);
     }
 
     public function test_item_without_applications_is_deleted_and_with_applications_is_archived(): void

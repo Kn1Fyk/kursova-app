@@ -92,13 +92,18 @@ class ItemController extends Controller
 
         try {
             DB::transaction(function () use ($item, $data) {
-                // Form Request перевіряв місткість без блокування; між перевіркою і записом могла з’явитися
-                // нова заявка. Повторюємо перевірку під тим самим блокуванням, що й механізм заявок.
+                // Form Request перевіряв місткість і повернення в чернетку без блокування; між перевіркою і записом
+                // могла з’явитися нова заявка. Повторюємо обидві перевірки під тим самим блокуванням, що й механізм заявок.
                 $locked = Item::query()->whereKey($item->id)->lockForUpdate()->firstOrFail();
                 $active = $locked->activeApplications()->count();
                 if ((int) $data['capacity'] < $active) {
                     throw ValidationException::withMessages([
                         'capacity' => "Місткість не може бути меншою за кількість активних заявок ({$active}).",
+                    ]);
+                }
+                if (ItemStatus::from($data['status']) === ItemStatus::Draft && $locked->status !== ItemStatus::Draft && $locked->applications()->exists()) {
+                    throw ValidationException::withMessages([
+                        'status' => 'На практикум уже подавали заявки: його можна лише опублікувати або перевести в архів.',
                     ]);
                 }
                 $locked->update($data);
