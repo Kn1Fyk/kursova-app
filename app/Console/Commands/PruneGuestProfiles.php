@@ -22,7 +22,7 @@ class PruneGuestProfiles extends Command
             ->where('created_at', '<', now()->subHours(max(1, (int) $this->option('hours'))))
             ->pluck('guest_key');
 
-        $deleted = $keys->isEmpty() ? 0 : FsNode::whereIn('guest_key', $keys)->delete();
+        $deleted = $keys->isEmpty() ? 0 : FsNode::deleteWithDescendants(FsNode::whereIn('guest_key', $keys)->pluck('id'));
         $this->info("Видалено гостьових профілів: {$keys->count()} (записів: {$deleted}).");
 
         return self::SUCCESS;

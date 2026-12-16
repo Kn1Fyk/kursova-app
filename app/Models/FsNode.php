@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Вузол файлової системи (папка або файл). Права — 9 бітів rwx (власник / користувачі / гості)
@@ -58,6 +59,40 @@ class FsNode extends Model
     public function isDir(): bool
     {
         return $this->type === 'dir';
+    }
+
+    /**
+     * Видаляє вузли разом з усіма нащадками — знизу вгору, починаючи з листків.
+     *
+     * На каскад parent_id → fs_nodes покладатися не можна: MySQL 9 перевіряє зовнішні ключі на рівні SQL
+     * і обриває каскадне видалення вже на розгалуженій папці (помилка 6575, «max tables limit of 30»),
+     * а дерево, глибше за 15 рівнів, не видаляє взагалі (3008). Листок не має дітей, тож каскаду немає.
+     *
+     * @param  iterable<int>  $ids
+     * @return int кількість видалених вузлів
+     */
+    public static function deleteWithDescendants(iterable $ids): int
+    {
+        return DB::transaction(function () use ($ids) {
+            /** @var array<int, int|null> $tree id => parent_id для всього піддерева */
+            $tree = self::whereKey(collect($ids)->all())->pluck('parent_id', 'id')->all();
+            for ($level = $tree; $level !== [];) {
+                $level = array_diff_key(self::whereIn('parent_id', array_keys($level))->pluck('parent_id', 'id')->all(), $tree);
+                $tree += $level;
+            }
+
+            $deleted = 0;
+            while ($tree !== []) {
+                $leaves = array_keys(array_diff_key($tree, array_flip(array_filter($tree))));
+                if ($leaves === []) {
+                    break; // лише за циклу parent_id, якого move() не допускає
+                }
+                $deleted += self::whereKey($leaves)->delete();
+                $tree = array_diff_key($tree, array_flip($leaves));
+            }
+
+            return $deleted;
+        });
     }
 
     /** @var array<string, string> різних комбінацій «тип + права» на диску лічені одиниці */

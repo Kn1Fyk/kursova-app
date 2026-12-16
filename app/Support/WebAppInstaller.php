@@ -117,7 +117,7 @@ final class WebAppInstaller
                     abort(409, "Програму «{$app['name']}» уже встановлено (версія {$existing['data']['version']}) у {$fs->path($existing['folder'])}.");
                 }
                 $freed = $scope === 'user' ? $this->subtreeSize($existing['folder']) : 0;
-                FsNode::whereKey($existing['folder']->id)->delete();
+                FsNode::deleteWithDescendants([$existing['folder']->id]);
             }
             if ($scope === 'user') {
                 $quota = $fs->quota();

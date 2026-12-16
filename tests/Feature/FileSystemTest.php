@@ -169,6 +169,22 @@ class FileSystemTest extends TestCase
         $this->assertDatabaseHas('system_events', ['type' => 'fs.trash_emptied', 'user_id' => $user->id]);
     }
 
+    public function test_purge_and_empty_trash_delete_branched_folders_completely(): void
+    {
+        $user = User::factory()->create();
+        $fs = $this->actingAs($user)->getJson('/api/fs')->json();
+        $purged = $this->branchedFolder($fs['docs'], 'Чернетки');
+        $emptied = $this->branchedFolder($fs['docs'], 'Курсова');
+        $this->deleteJson("/api/fs/{$purged[0]}")->assertOk();
+        $this->deleteJson("/api/fs/{$emptied[0]}")->assertOk();
+
+        $this->deleteJson("/api/fs/{$purged[0]}")->assertOk()->assertJsonPath('result.purged', 7);
+        $this->deleteJson('/api/fs/trash')->assertOk()->assertJsonPath('result.purged', 7);
+
+        $this->assertSame(0, FsNode::whereKey([...$purged, ...$emptied])->count());
+        $this->assertNotNull(FsNode::find($fs['docs']));
+    }
+
     public function test_quota_limits_owner_usage(): void
     {
         config(['app.fs_quota' => 4096]);
@@ -276,6 +292,24 @@ class FileSystemTest extends TestCase
     public function test_file_api_requires_session(): void
     {
         $this->getJson('/api/fs')->assertUnauthorized();
+    }
+
+    /**
+     * Папка з двома підпапками по два файли — таке дерево MySQL 9 каскадом уже не видаляє.
+     *
+     * @return list<int> id папки, а за ним — усіх її нащадків
+     */
+    private function branchedFolder(int $parent, string $name): array
+    {
+        $ids = [$folder = $this->postJson('/api/fs', ['parent' => $parent, 'name' => $name, 'type' => 'dir'])->json('result.id')];
+        foreach (['А', 'Б'] as $subfolder) {
+            $ids[] = $dir = $this->postJson('/api/fs', ['parent' => $folder, 'name' => $subfolder, 'type' => 'dir'])->json('result.id');
+            foreach (['1.txt', '2.txt'] as $file) {
+                $ids[] = $this->postJson('/api/fs', ['parent' => $dir, 'name' => $file, 'type' => 'file'])->json('result.id');
+            }
+        }
+
+        return $ids;
     }
 
     /** Вузол знімка за ім’ям (і, за потреби, батьківською папкою). */

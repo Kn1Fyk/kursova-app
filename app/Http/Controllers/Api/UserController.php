@@ -61,7 +61,7 @@ class UserController extends Controller
                 throw ValidationException::withMessages(['user' => 'Не можна видалити останнього адміністратора.']);
             }
             // Домашня папка видаляється разом з обліковим записом; файли поза нею переходять до system
-            FsNode::where('home', true)->where('owner_id', $user->id)->delete();
+            FsNode::deleteWithDescendants(FsNode::where('home', true)->where('owner_id', $user->id)->pluck('id'));
             $user->delete(); // налаштування видаляються каскадно, події зберігаються (user_id = NULL)
         });
 

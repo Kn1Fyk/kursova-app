@@ -301,7 +301,7 @@ final class FileSystem
     /** Видаляє тимчасовий профіль гостя: домашню папку і всі файли з цим ключем. */
     public static function removeGuestProfile(?string $key): int
     {
-        return $key ? FsNode::where('guest_key', $key)->delete() : 0;
+        return $key ? FsNode::deleteWithDescendants(FsNode::where('guest_key', $key)->pluck('id')) : 0;
     }
 
     /** Вміст C:\Система\boot.ini для завантажувача. */
@@ -578,7 +578,7 @@ final class FileSystem
     {
         $this->requireCapability('files.delete', 'остаточне видалення «'.$node->name.'»');
         $count = count($this->descendants($node));
-        FsNode::whereKey($node->id)->delete();
+        FsNode::deleteWithDescendants([$node->id]);
         $this->refresh();
         $this->log('fs.purged', 'Остаточно видалено: '.$node->name.' ('.$count.' об’єкт(ів))');
 
@@ -590,7 +590,7 @@ final class FileSystem
         $this->requireCapability('files.delete', 'очищення кошика');
         $tops = $this->all()->filter(fn (FsNode $n) => $n->trashed_at !== null && $n->trashed_by === $this->userId());
         $count = $tops->sum(fn (FsNode $n) => count($this->descendants($n)));
-        FsNode::whereKey($tops->keys())->delete();
+        FsNode::deleteWithDescendants($tops->keys());
         $this->refresh();
         $this->log('fs.trash_emptied', 'Кошик очищено: '.$count.' об’єкт(ів)');
 
